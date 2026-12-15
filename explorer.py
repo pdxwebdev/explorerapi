@@ -231,9 +231,9 @@ def _stamp_time(doc, fallback=None):
 
 def _address_for_public_key(public_key):
     try:
-        from bitcoin.wallet import P2PKHBitcoinAddress
+        from yadacoin.core.keyeventlog import public_key_address
 
-        return str(P2PKHBitcoinAddress.from_pubkey(bytes.fromhex(public_key)))
+        return public_key_address(public_key)
     except Exception:
         return ""
 
@@ -1215,8 +1215,6 @@ class HolderListAPIHandler(HolderListBaseHandler):
             if time.time() - cached["time"] < 600:
                 return self.render_as_json(cached["data"])
 
-        from bitcoin.wallet import P2PKHBitcoinAddress
-
         db = self.config.mongo.async_db
 
         # Deduplication prefix: if orphan/reorg blocks exist at the same height,
@@ -1248,12 +1246,9 @@ class HolderListAPIHandler(HolderListBaseHandler):
         ):
             pk = doc["_id"]
             if pk:
-                try:
-                    pk_to_addr[pk] = str(
-                        P2PKHBitcoinAddress.from_pubkey(bytes.fromhex(pk))
-                    )
-                except Exception:
-                    pass
+                address = _address_for_public_key(pk)
+                if address:
+                    pk_to_addr[pk] = address
 
         # Step 2: Build spent_by_addr: {address -> set of txn_ids spent}.
         # Only canonical spending transactions are considered.
